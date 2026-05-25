@@ -1,0 +1,31 @@
+Implementation of five stage single cycle (unpipelined) CPU. 
+
+Stages:
+* Instruction Fetch (instruction_fetch.sv)
+    -> Uses the current program counter (PC) to fetch the next instruction from instruction memory
+    -> Designated +4 adder for computing PC+4 (word aligned instructions)
+    -> If we are branching, the next instruction will be the one at branch address (PC + 4 * Branch offset) instead of the instruction that immeadiately follows (PC+4)
+* Instruction Decode (instruction_decode.sv)
+    -> Using the current instruction & previously set flags, generates control signals based off of LEGv8 (control.sv) 
+    -> Computes all operands
+        - Bit slices Rd, Rm, Rn from the Instruction (operand_fetch.sv)
+        - Computes sign extensions for branch offsets (unconditiona;l & conditional branches) & byte offsets (memory access)
+        - Computes a zero extension for ALU immeadiates
+* Execute (execute.sv)
+    -> Computes an ALU Result
+        - Control signals to determine which ALU operation type to compute (ALUOp) & which operands to use (ALUSrc)
+        - ex: Da and Db operations, computing effective memory addresses, computing branch addresses 
+    -> Generates flags
+        - *Flags are set if enabled by flag write (FlagWrite)
+* Memory Access (cpu.sv 97-195)
+    -> Reads or writes to memory depending on the memory read (MemRead) & memory write (MemWrite)
+* Writeback (cpu.sv 109-113)
+    -> Writes data back into register file
+        - *data will only actually be written depending on register write enable
+        - source of data depends memory to register control signal: either we're writing the next instruction address (PC+4) in BL cases, the data we read from memory, or the result of the ALU
+
+General Notes:
+* Separate modules for instruction & data memory to avoid contention for the same resource
+* Data memory is double word aligned & instruction memory is word aligned
+* Gate level logic is used everywhere, except for RTL in control units.
+
